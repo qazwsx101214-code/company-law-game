@@ -73,3 +73,28 @@ label + button:not(.primary):not([onclick]) {
     padding: 6px;
   }
 }
+#tools {
+  flex-wrap: wrap;
+}
+#devbar {
+  padding: 12px 5vw;
+  background: #f6e9cf;
+  border-bottom: 1px solid #ad8753;
+}
+#devbar summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+#devname {
+  margin-right: 16px;
+}
+#picker label {
+  font-weight: 600;
+}
+#picker select {
+  margin-top: 6px;
+}
+#tools button {
+  padding: 6px 10px;
+}
+[hidden] {display:none!important}

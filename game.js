@@ -41,6 +41,7 @@ function go(room) {
   render();
 }
 function tab(t) {
+  if (dev && !["office", "law", "docs"].includes(t)) return;
   s.tab = t;
   err = "";
   render();
@@ -82,7 +83,7 @@ function finish(doc) {
   }
   s.docs.push({ title: T[s.step][1], text: doc });
   s.journal.push({ task: T[s.step][1], role: role(), law: T[s.step][2] });
-  s.step++;
+  advanceTask();
   err = "";
   render();
 }
@@ -331,9 +332,9 @@ async function loadFile(input, kind) {
   const target = s;
   try {
     let x = JSON.parse(await input.files[0].text());
-    if (target !== s || replay) return;
+    if (dev || target !== s || replay) return;
     if (kind === "save") {
-      validate(x);
+      validate(migrate(x));
       backup();
       s = x;
     } else {
@@ -356,14 +357,14 @@ async function loadFile(input, kind) {
   }
 }
 function reset() {
-  if (!replay && confirm("確定清除目前公司？建議先匯出存檔。")) {
+  if (!dev && !replay && confirm("確定清除目前公司？建議先匯出存檔。")) {
     try {
       backup();
     } catch (e) {
       return fail("備份失敗，未清除進度。");
     }
     err = "";
-    s = fresh();
+    s = migrate(fresh());
     render();
   }
 }
@@ -402,11 +403,14 @@ function render() {
     )
     .join("");
   $("tasks").innerHTML =
-    `<progress value="${s.step}" max="${T.length}"></progress><small>${s.step}/${T.length} 完成</small>` +
-    T.map(
-      (t, i) =>
-        `<div class="task ${i < s.step ? "done" : i === s.step ? "current" : ""}">${i < s.step ? "✓" : i === s.step ? "→" : "○"} ${t[1]}<br><small>${t[0]}</small></div>`,
-    ).join("");
+    `<progress value="${completed().length}" max="${T.length}"></progress><small>${completed().length}/${T.length} 完成</small>` +
+    order
+      .map(slot)
+      .map(
+        (i) =>
+          `<div class="task ${isDone(i) ? "done" : i === s.step ? "current" : ""}">${isDone(i) ? "✓" : i === s.step ? "→" : "○"} ${T[i][1]}<br><small>${T[i][0]}</small></div>`,
+      )
+      .join("");
   let h = `<div class="stats"><div><small>公司現金（元）</small><b>${Number(s.cash).toLocaleString()}</b></div><div><small>已發行股份</small><b>${s.step >= 5 ? total() : 0}</b></div><div><small>章程股份總數</small><b>${s.step >= 2 ? s.authorized : "—"}</b></div></div>`;
   if (err) h += `<p class="error">${esc(err)}</p>`;
   if (s.tab === "office") {

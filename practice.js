@@ -54,15 +54,20 @@ function validate(x) {
   }
   return x;
 }
+let pendingBackup = null;
 function readSave() {
   try {
     const raw = localStorage.getItem(KEY) ?? localStorage.getItem(legacy);
-    if (raw === null) return fresh();
-    return validate(JSON.parse(raw));
+    if (raw === null) return migrate(fresh());
+    const data = JSON.parse(raw);
+    const needsBackup = !data.progress && localStorage.getItem(KEY) !== null;
+    const result = validate(migrate(data));
+    if (needsBackup) pendingBackup = raw;
+    return result;
   } catch (e) {
     locked = true;
     storageProblem = "無法讀取原檔，已停止自動儲存。請匯入有效備份。";
-    return fresh();
+    return migrate(fresh());
   }
 }
 function backup() {
@@ -72,8 +77,13 @@ function backup() {
   storageProblem = "";
 }
 function save() {
-  if (replay || locked) return;
+  if (dev || replay || locked) return;
   try {
+    if (pendingBackup !== null) {
+      if (localStorage.getItem(KEY + "-before-ids") === null)
+        localStorage.setItem(KEY + "-before-ids", pendingBackup);
+      pendingBackup = null;
+    }
     localStorage.setItem(KEY, JSON.stringify(s));
     storageProblem = "";
   } catch (e) {
@@ -81,8 +91,9 @@ function save() {
   }
 }
 function restoreBackup(key) {
+  if (dev || replay) return;
   try {
-    const data = validate(JSON.parse(localStorage.getItem(key)));
+    const data = validate(migrate(JSON.parse(localStorage.getItem(key))));
     if (confirm("要還原存檔？目前進度將先備份。")) {
       backup();
       s = data;
@@ -118,7 +129,7 @@ function capture() {
     s.starts[id] = clone(Object.fromEntries(fields.map((k) => [k, s[k]])));
 }
 function replayTask(i, mode) {
-  if (replay || !T[i] || i >= s.step) return;
+  if (dev || replay || !T[i] || !isDone(i)) return;
   const start = s.starts?.[i];
   const state = clone(s);
   if (start) for (const k of fields) state[k] = start[k];
@@ -204,7 +215,7 @@ function advisor(q = 0) {
     esc(answers[q]) +
     "</p><small>教學草稿 · 來源待核對</small><br><button onclick=\"this.closest('dialog').close()\">返回原畫面</button>";
   if (!d.open) d.showModal();
-  if (!replay && !locked) {
+  if (!dev && !replay && !locked) {
     if (!Array.isArray(s.consulted)) s.consulted = [];
     if (!s.consulted.includes(i)) {
       s.consulted.push(i);
@@ -231,8 +242,9 @@ render = function (persist = true) {
     section = v.querySelector("section");
   $("mode").textContent = replay
     ? replay.mode + " · " + replay.source + "（不儲存）"
-    : "主線 " + s.step + "/" + T.length;
+    : "主線 " + completed().length + "/" + T.length;
   $("back").hidden = !replay;
+  drawDeveloper();
   if (storageProblem) {
     const p = document.createElement("p");
     p.className = "error";
@@ -267,11 +279,11 @@ render = function (persist = true) {
     section.insertAdjacentHTML(
       "afterbegin",
       "<h2>案件檔案室</h2><p>複習不儲存。舊檔缺少起始資料時，以現有公司資料重建。</p>" +
-        T.slice(0, s.step)
+        completed()
           .map(
-            (t, i) =>
+            (i) =>
               '<div class="archive"><b>' +
-              esc(t[1]) +
+              esc(T[i][1]) +
               "</b><br>" +
               ["完整重玩", "程序複習", "法律複習"]
                 .map((m) => action(m, "replayTask(" + i + ",'" + m + "')"))
@@ -292,9 +304,21 @@ render = function (persist = true) {
   if (s.tab === "settings")
     section.insertAdjacentHTML(
       "beforeend",
-      action("還原原始 V0.3／試玩檔", "restoreBackup(legacy)") +
+      (localStorageSafeBackup()
+        ? action("還原升級前 V0.4", "restoreBackup(KEY+'-before-ids')")
+        : "") +
+        action("還原原始 V0.3／試玩檔", "restoreBackup(legacy)") +
         action("還原上次備份", "restoreBackup(KEY+'-backup')"),
     );
 };
+function localStorageSafeBackup() {
+  try {
+    return !!localStorage.getItem(KEY + "-before-ids");
+  } catch {
+    return false;
+  }
+}
+const directTest = slot(new URLSearchParams(location.search).get("test")) >= 0;
 s = readSave();
-render();
+if (directTest) jump(slot(new URLSearchParams(location.search).get("test")));
+else render();

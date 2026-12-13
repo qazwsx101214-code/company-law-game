@@ -307,8 +307,32 @@
   </header>
   <div id="tools">
     <strong id="mode"></strong><button onclick="advisor()">諮詢陳以寧</button
+    ><button id="developer" onclick="openPicker()">開發者測試</button
     ><button id="back" hidden onclick="exitReplay()">返回主線</button>
   </div>
+  <div id="devbar" hidden>
+    <b id="devname"></b><button onclick="resetTask()">重置本任務</button
+    ><button onclick="exitTest()">返回主線</button>
+    <details>
+      <summary>模擬人物關係</summary>
+      <span id="relations"></span>
+    </details>
+  </div>
+  <dialog id="picker">
+    <h2>開發者測試模式</h2>
+    <p>
+      使用模擬公司。跳轉會捨棄測試進度，不會寫入主線。重新整理後測試進度不保留。
+    </p>
+    <button onclick="jump(slot('preferred'))">13/35 · 設計特別股</button>
+    <label
+      >章節<select
+        id="chapter"
+        onchange="pickTasks(+this.value)"
+      ></select></label
+    ><label>任務<select id="pick"></select></label>
+    <button class="primary" onclick="jump(+$('pick').value)">開始測試</button
+    ><button onclick="$('picker').close()">取消</button>
+  </dialog>
   <dialog id="counsel"></dialog>
   <main>
     <aside>
@@ -323,5 +347,7 @@
   <script src="./law.js"></script>
   <script src="./story.js"></script>
   <script src="./game.js"></script>
+  <script src="./progress.js"></script>
+  <script src="./developer.js"></script>
   <script src="./practice.js"></script>
 </html>

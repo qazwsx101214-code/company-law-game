@@ -7,7 +7,7 @@ old = subprocess.check_output(['git','show','030efd0:index.html'])
 # Serve the exact static files under a project subpath without external access.
 from pathlib import Path
 def serve(route):
-    name = route.request.url.removeprefix(url)
+    name = route.request.url.removeprefix(url).split("?")[0]
     if name == 'trial':
         return route.fulfill(path=os.environ['TRIAL'])
     if name == 'legacy':
@@ -91,6 +91,9 @@ with sync_playwright() as pw:
             p.locator('#tools button').first.tap()
             p.locator('dialog button').last.tap()
             assert p.locator('#record').input_value()=='保留草稿'
+        if i==13:
+            baseline=ev('s')
+            del baseline['progress']
         if i==16:
             ev("go('財務部');$('record').value='保留草稿';execute()")
             assert ev("!!err && $('record').value==='保留草稿'")
@@ -149,6 +152,49 @@ with sync_playwright() as pw:
         ev("exitReplay()")
         assert ev('s.step')==1
         print('trial import + replay OK')
+    ev("x=>{localStorage.clear();localStorage.setItem(KEY,JSON.stringify(x))}",baseline)
+    p.goto(url+'?test=preferred')
+    assert ev('s.step===13 && !!dev && !!$("record")')
+    assert ev('JSON.parse(localStorage.getItem(KEY))')==baseline
+    p.locator('#record').fill('test')
+    p.get_by_text('重置本任務',exact=True).tap()
+    assert p.locator('#record').input_value()==''
+    complete(13)
+    p.locator('#devbar button').last.tap()
+    assert ev('s.step===13 && !dev')
+    assert ev('JSON.parse(localStorage.getItem(KEY))')==baseline
+    ev('save()')
+    p.reload()
+    assert ev("JSON.parse(localStorage.getItem(KEY+'-before-ids'))")==baseline
+    main=ev('s')
+    assert main['progress']['current']=='preferred'
+    assert all(main[k]==v for k,v in baseline.items())
+    ev('''()=>{window.writes=0;const original=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(...args){window.writes++;return original.apply(this,args)}}''')
+    p.locator('#developer').tap()
+    p.locator('#chapter').select_option('1')
+    p.locator('#pick').select_option('9')
+    p.locator('#picker button.primary').tap()
+    ev("flip(0);resetTask()")
+    assert ev('s.side.open.length===0')
+    for i in range(35):
+        ev('i=>jump(i)',i)
+        assert ev('s.docs.length===s.step && s.relations.length>0')
+        if i==13:
+            assert ev('s.authorized===30000 && s.cash===1000000 && s.journal.length===13')
+        complete(i)
+    ev('exitTest()')
+    assert ev('writes')==0 and ev('s')==main and ev('JSON.parse(localStorage.getItem(KEY))')==main
+    assert ev('''()=>{
+      const x=clone(s);x.step=2;
+      order.unshift('inserted'); order.splice(order.indexOf('preferred'),1);order.push('preferred')
+      const ok=migrate(x).step===13 && x.progress.done.length===13
+      return ok && resolveProgress({done:[...order.slice(1)],current:null},order)==='inserted'
+    }''')
+    p.reload()
+    complete(13)
+    assert ev("s.progress.current==='impairment'")
+    print('35 developer jumps, reset, migration, order, isolation OK')
     assert not errors, errors
     print('WebKit',browser.version,'PASS')
     browser.close()
