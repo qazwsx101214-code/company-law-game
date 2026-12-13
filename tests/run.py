@@ -34,11 +34,11 @@ def complete(i, practice=False):
         click('section button[onclick*="NEW"]')
         if($('amount'))$('amount').value=({16:200,24:30,26:30,31:10})[i]
       }
-      for(const btn of document.querySelectorAll('label+button:not(.primary):not([onclick])')){
+      for(const btn of document.querySelectorAll('section label+button:not(.primary):not([onclick])')){
         const before=$('record')?.value
         btn.click()
         if(!$('counsel').open)throw Error('advisor')
-        for(let q=0;q<5;q++)$('counsel').querySelectorAll('button')[q].click()
+        for(let q=0;q<4;q++)$('counsel').querySelectorAll('button')[q].click();$("counsel").lastElementChild.click()
         if($('record')?.value!==before)throw Error('draft')
       }
       click('section button.primary')
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     p.goto(url)
     assert ev('s.step')==1
     p.locator('#tools button').first.tap()
-    p.locator('dialog button').last.tap()
+    p.locator('#counsel button').last.tap()
     ev("tab('settings')")
     with p.expect_download() as info:
         p.get_by_text('匯出存檔',exact=True).tap()
@@ -89,7 +89,7 @@ with sync_playwright() as pw:
             ev("go('法務部')")
             p.locator('#record').fill('保留草稿')
             p.locator('#tools button').first.tap()
-            p.locator('dialog button').last.tap()
+            p.locator('#counsel button').last.tap()
             assert p.locator('#record').input_value()=='保留草稿'
         if i==13:
             baseline=ev('s')

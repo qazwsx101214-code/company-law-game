@@ -190,9 +190,18 @@ function advisor(q = 0) {
   const topics = ["本案爭點", "規範目的", "如何填寫", "學說、實務與來源"];
   const answers = [
     caseRules[i - 12] || a[3],
-    i < 12 ? a[4] : "本案規範目的待核對。",
+    {
+      preferred:
+        "第 17 頁以監督獨立性說明限制複數票的理由。若同一人能同時控制董事與監察人，誰來監督交易？第 20 頁另談章程自治與企業需求。",
+      impairment:
+        "第 31–32 頁可從避免多數股東片面削減既有保障，理解為何要另聽取受影響股東意見。",
+      judgment:
+        "第 137 頁強調權利義務平衡。若只看成敗，決策當時合理但風險較高的方案也可能遭到事後苛責。",
+      merger:
+        "釋字第 770 號從財產權出發，要求兼顧企業發展、決策資訊及對價公平的有效救濟。",
+    }[slots[i]] || (i < 12 ? a[4] : "本案規範目的待核對。"),
     hints[i] || r[5],
-    "學說理由、法院實務、老師立場與講義頁碼均待核對。",
+    "下方導讀依 F100 PDF 頁序編排。講義所引裁判為轉述，未獨立核對者請以原文為準。外部補充與案例練習不代表教師立場。",
   ];
   const d = $("counsel");
   d.innerHTML =
@@ -214,6 +223,10 @@ function advisor(q = 0) {
     '<p class="note">' +
     esc(answers[q]) +
     "</p><small>教學草稿 · 來源待核對</small><br><button onclick=\"this.closest('dialog').close()\">返回原畫面</button>";
+  d.querySelector("button:last-child").insertAdjacentHTML(
+    "beforebegin",
+    guide(i),
+  );
   if (!d.open) d.showModal();
   if (!dev && !replay && !locked) {
     if (!Array.isArray(s.consulted)) s.consulted = [];
@@ -266,6 +279,9 @@ render = function (persist = true) {
   }
   if (s.tab === "office" && T[s.step]?.[0] === s.room) {
     if (replay?.mode !== "程序複習") showStudy(section);
+    section
+      .querySelector(".chapter")
+      .insertAdjacentHTML("afterend", guide(s.step));
     section
       .querySelectorAll("label:has(input:not([type=checkbox]),textarea,select)")
       .forEach((label) => {

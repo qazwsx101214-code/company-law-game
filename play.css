@@ -97,4 +97,91 @@ label + button:not(.primary):not([onclick]) {
 #tools button {
   padding: 6px 10px;
 }
-[hidden] {display:none!important}
+[hidden] {
+  display: none !important;
+}
+.guide {
+  border-left: 3px solid #a38751;
+  padding: 10px 16px;
+  margin: 12px 0;
+  background: #f5f3ed;
+  clear: both;
+}
+.guide p {
+  margin: 8px 0;
+}
+.guide a {
+  color: #17506a;
+}
+#slides[open] {
+  display: flex;
+  flex-direction: column;
+  width: 96vw;
+  max-width: 1150px;
+  height: 94vh;
+  height: 94dvh;
+  max-height: none;
+  padding: 12px;
+  border: none;
+  overflow: auto;
+}
+#slides.wide {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+}
+#slides.wide :is(#slideIntro, #library, #refs, #pdfStatus) {
+  display: none;
+}
+#slides .top {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#deckTitle {
+  margin-right: auto;
+}
+#slideIntro {
+  max-height: 22vh;
+  overflow: auto;
+  flex-shrink: 0;
+}
+#slides summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+#pageNo {
+  width: 78px;
+}
+#refs {
+  white-space: nowrap;
+  overflow: auto;
+}
+#refs button {
+  min-width: 44px;
+}
+#paper {
+  overflow: auto;
+  flex: 1 0 200px;
+  background: #272f39;
+}
+#slide {
+  display: block;
+  margin: auto;
+}
+#pdfStatus {
+  font-size: 14px;
+  color: #594826;
+}
+#directory {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+}
+#slides.wide #directory,
+#directory[hidden] {
+  display: none;
+}
